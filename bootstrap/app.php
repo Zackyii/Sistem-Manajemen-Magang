@@ -13,6 +13,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectUsersTo(function () {
+            $user = auth()->user();
+            if (! $user) {
+                return route('login');
+            }
+
+            return match ($user->role) {
+                'admin' => route('admin.dashboard'),
+                'mentor' => route('mentor.dashboard'),
+                'mahasiswa' => route('mahasiswa.dashboard'),
+                default => route('login'),
+            };
+        });
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'agreed' => MahasiswaAgreementMiddleware::class,

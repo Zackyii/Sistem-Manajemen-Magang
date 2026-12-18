@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mentor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Mahasiswa;
 use App\Models\Penilaian;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,13 @@ class PenilaianController extends Controller
         ]);
 
         $mentor = auth()->user()->mentor;
+
+        $mahasiswa = Mahasiswa::findOrFail($validated['mahasiswa_id']);
+        abort_if(
+            ! $mentor || ! $mentor->bidang_id || $mahasiswa->bidang_id !== $mentor->bidang_id,
+            403,
+            'Anda tidak berwenang menilai mahasiswa dari bidang lain.'
+        );
 
         $nilaiAkhir = (float) $validated['nilai_akhir'];
         $grade = match (true) {

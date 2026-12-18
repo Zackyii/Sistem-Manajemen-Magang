@@ -18,7 +18,7 @@ class TugasController extends Controller
     {
         $mentor = auth()->user()->mentor;
         $mahasiswas = $mentor->bidang
-            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->get()
+            ? $mentor->bidang->activeMahasiswas()->get()
             : collect();
 
         $tugas = Tanggalan::with('mahasiswa')
@@ -48,6 +48,18 @@ class TugasController extends Controller
 
         $mentor = auth()->user()->mentor;
 
+        $mahasiswa = Mahasiswa::with('user')->findOrFail($validated['mahasiswa_id']);
+        abort_if(
+            ! $mentor || ! $mentor->bidang_id || $mahasiswa->bidang_id !== $mentor->bidang_id,
+            403,
+            'Anda tidak berwenang memberikan tugas kepada mahasiswa dari bidang lain.'
+        );
+        abort_if(
+            $mahasiswa->status_verifikasi !== 'disetujui' || ! $mahasiswa->user?->isActive(),
+            403,
+            'Tugas hanya dapat diberikan kepada mahasiswa yang sudah disetujui dan berstatus aktif.'
+        );
+
         $entry = Tanggalan::where('mahasiswa_id', $validated['mahasiswa_id'])
             ->whereDate('tanggal', $validated['tanggal'])
             ->first();
@@ -56,7 +68,7 @@ class TugasController extends Controller
             $entry->update([
                 'mentor_id' => $mentor->id,
                 'info_tugas' => $validated['info_tugas'],
-                'deadline_tugas' => $validated['deadline_tugas'],
+                'deadline_tugas' => $validated['deadline_tugas'] ?? null,
             ]);
         } else {
             Tanggalan::create([
@@ -64,7 +76,7 @@ class TugasController extends Controller
                 'tanggal' => $validated['tanggal'],
                 'mentor_id' => $mentor->id,
                 'info_tugas' => $validated['info_tugas'],
-                'deadline_tugas' => $validated['deadline_tugas'],
+                'deadline_tugas' => $validated['deadline_tugas'] ?? null,
             ]);
         }
 

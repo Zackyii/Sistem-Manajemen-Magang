@@ -18,11 +18,11 @@ class DashboardController extends Controller
     {
         $stats = [
             'total_mahasiswa' => Mahasiswa::count(),
-            'mahasiswa_aktif' => Mahasiswa::where('status_verifikasi', 'disetujui')->count(),
+            'mahasiswa_aktif' => Mahasiswa::active()->count(),
             'mahasiswa_pending' => Mahasiswa::where('status_verifikasi', 'pending')->count(),
             'total_mentor' => Mentor::count(),
-            'kehadiran_hari_ini' => Kehadiran::whereDate('tanggal', today())->where('status_mentor', 'disetujui')->count(),
-            'kehadiran_pending' => Kehadiran::where('status_mentor', 'pending')->count(),
+            'kehadiran_hari_ini' => Kehadiran::whereDate('tanggal', today())->whereIn('status', ['hadir', 'terlambat'])->count(),
+            'kehadiran_pending' => Kehadiran::where('status_checkout', 'terlambat_pending')->count(),
         ];
 
         $mahasiswaPending = Mahasiswa::with(['user', 'bidang'])

@@ -15,7 +15,7 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        $mahasiswa = auth()->user()->mahasiswa;
+        $mahasiswa = auth()->user()->mahasiswa->load(['bidang', 'mentor']);
 
         $kehadiranHariIni = Kehadiran::where('mahasiswa_id', $mahasiswa->id)
             ->whereDate('tanggal', today())

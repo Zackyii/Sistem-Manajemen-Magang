@@ -19,12 +19,22 @@ class Kehadiran extends Model
         'waktu_masuk',
         'waktu_keluar',
         'foto_selfie',
+        'file_bukti',
+        'foto_checkout',
         'koordinat_lat',
         'koordinat_lng',
         'nama_lokasi',
+        'koordinat_lat_checkout',
+        'koordinat_lng_checkout',
+        'nama_lokasi_checkout',
         'status',
         'status_mentor',
         'keterangan',
+        'status_checkout',
+        'alasan_checkout_terlambat',
+        'checkout_decided_by',
+        'checkout_decided_at',
+        'catatan_mentor_checkout',
     ];
 
     protected function casts(): array
@@ -33,6 +43,9 @@ class Kehadiran extends Model
             'tanggal' => 'date',
             'koordinat_lat' => 'decimal:7',
             'koordinat_lng' => 'decimal:7',
+            'koordinat_lat_checkout' => 'decimal:7',
+            'koordinat_lng_checkout' => 'decimal:7',
+            'checkout_decided_at' => 'datetime',
         ];
     }
 
@@ -40,6 +53,12 @@ class Kehadiran extends Model
     public function mahasiswa(): BelongsTo
     {
         return $this->belongsTo(Mahasiswa::class);
+    }
+
+    /** @return BelongsTo<Mentor, $this> */
+    public function mentorDecidedBy(): BelongsTo
+    {
+        return $this->belongsTo(Mentor::class, 'checkout_decided_by');
     }
 
     /** @return HasOne<Tanggalan, $this> */

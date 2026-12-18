@@ -22,8 +22,39 @@ services:
       DB_DATABASE: simang
       DB_USERNAME: simang_user
       DB_PASSWORD: "${DB_PASSWORD}"
-      # SESSION_DRIVER: database
-      SESSION_DRIVER: file
+      # SESSION_DRIVER: file
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - simang_network
+
+  scheduler:
+    image: sistem-manajemen-magang-app
+    container_name: simang_scheduler_dev
+    restart: unless-stopped
+    working_dir: /var/www
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - .:/var/www
+      - simang_vendor:/var/www/vendor
+      - ./storage:/var/www/storage
+    environment:
+      APP_NAME: SIMANG
+      APP_ENV: production
+      APP_KEY: "${APP_KEY}"
+      APP_DEBUG: "false"
+      APP_URL: "${APP_URL}"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: simang
+      DB_USERNAME: simang_user
+      DB_PASSWORD: "${DB_PASSWORD}"
+      SESSION_DRIVER: database
       CACHE_STORE: database
       QUEUE_CONNECTION: database
     depends_on:
