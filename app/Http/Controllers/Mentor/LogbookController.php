@@ -42,6 +42,8 @@ class LogbookController extends Controller
      */
     public function show(Tanggalan $tanggalan): View
     {
+        $this->authorizeMentorScope($tanggalan);
+
         $tanggalan->load(['mahasiswa.bidang', 'kehadiran']);
 
         return view('mentor.logbook.show', compact('tanggalan'));

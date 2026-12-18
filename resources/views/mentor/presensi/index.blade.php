@@ -18,6 +18,23 @@
         </button>
     </div>
 
+    {{-- Sub Navigation Tabs --}}
+    <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+        <a href="{{ route('mentor.presensi.index') }}"
+           class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition-all">
+            Pemantauan Presensi
+        </a>
+        <a href="{{ route('mentor.presensi.persetujuan') }}"
+           class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-all">
+            <span>Persetujuan Check-Out</span>
+            @if(($pendingCheckoutCount ?? 0) > 0)
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-900">
+                    {{ $pendingCheckoutCount }}
+                </span>
+            @endif
+        </a>
+    </div>
+
     {{-- Filters --}}
     <div class="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm border border-slate-200/80 dark:border-slate-700">
         <form method="GET" action="{{ route('mentor.presensi.index') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">

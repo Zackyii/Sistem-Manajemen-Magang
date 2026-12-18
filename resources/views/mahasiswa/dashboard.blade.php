@@ -18,9 +18,19 @@
                 <p class="mt-1 text-sm text-blue-100/90 font-medium">
                     {{ $mahasiswa->program_studi }} &bull; {{ $mahasiswa->asal_universitas }}
                 </p>
-                <div class="mt-2 inline-flex items-center gap-2 rounded-lg bg-blue-950/40 px-3 py-1 text-xs text-blue-200 border border-white/10">
-                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
-                    Bidang: <strong class="text-white">{{ $mahasiswa->bidang->nama_bidang ?? 'Belum Ditentukan' }}</strong>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center gap-2 rounded-lg bg-blue-950/40 px-3 py-1 text-xs text-blue-200 border border-white/10">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        Bidang: <strong class="text-white">{{ $mahasiswa->bidang->nama_bidang ?? 'Belum Ditentukan' }}</strong>
+                    </div>
+                    <div class="inline-flex items-center gap-2 rounded-lg bg-blue-950/40 px-3 py-1 text-xs text-blue-200 border border-white/10">
+                        Mentor Personal: <strong class="text-white">{{ $mahasiswa->mentor->nama ?? 'Belum Ditentukan' }}</strong>
+                    </div>
+                    @if ($mahasiswa->tanggal_mulai && $mahasiswa->tanggal_selesai)
+                        <div class="inline-flex items-center gap-2 rounded-lg bg-blue-950/40 px-3 py-1 text-xs text-blue-200 border border-white/10">
+                            Periode: <strong class="text-white">{{ $mahasiswa->tanggal_mulai->translatedFormat('d M Y') }} – {{ $mahasiswa->tanggal_selesai->translatedFormat('d M Y') }}</strong>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

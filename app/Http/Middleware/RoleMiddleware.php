@@ -20,11 +20,18 @@ class RoleMiddleware
         }
 
         if (! $request->user()->isActive()) {
+            $status = $request->user()->status;
             auth()->logout();
             $request->session()->invalidate();
 
+            $message = match ($status) {
+                'inactive' => 'Sesi berakhir: akun Anda telah dinonaktifkan.',
+                'pending' => 'Akun Anda sedang menunggu verifikasi oleh Superadmin.',
+                default => 'Akun Anda belum aktif atau telah ditolak. Hubungi admin.',
+            };
+
             return redirect()->route('login')->withErrors([
-                'username' => 'Akun Anda belum aktif atau telah ditolak. Hubungi admin.',
+                'username' => $message,
             ]);
         }
 

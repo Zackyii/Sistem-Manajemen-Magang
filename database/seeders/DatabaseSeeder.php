@@ -30,15 +30,21 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $bidangIkp = Bidang::create([
-            'nama_bidang' => 'Informasi & Komunikasi Publik (IKP)',
+            'nama_bidang' => 'Informasi dan Komunikasi Publik (IKP)',
             'deskripsi' => 'Pengelolaan opini publik, media sosial, publikasi informasi resmi pemerintah Jawa Timur, dan liputan berita.',
             'kuota' => 8,
         ]);
 
         $bidangStatistik = Bidang::create([
-            'nama_bidang' => 'Statistik & Tata Kelola SPBE',
+            'nama_bidang' => 'Bidang Data dan Statistik',
             'deskripsi' => 'Pengelolaan satu data Jawa Timur, analitik statistik daerah, dan standarisasi tata kelola pemerintahan digital.',
-            'kuota' => 6,
+            'kuota' => 8,
+        ]);
+
+        Bidang::create([
+            'nama_bidang' => 'Bidang Persandian dan Keamanan Informasi',
+            'deskripsi' => 'Pengelolaan keamanan informasi, persandian daerah, dan perlindungan aset siber pemerintah provinsi.',
+            'kuota' => 8,
         ]);
 
         // 2. Create Admin

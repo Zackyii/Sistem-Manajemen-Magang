@@ -18,7 +18,7 @@
 
     <!-- Filters Bar -->
     <div class="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm border border-slate-200/80 dark:border-slate-700">
-        <form method="GET" action="{{ route('admin.mahasiswa.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <form method="GET" action="{{ route('admin.mahasiswa.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama mahasiswa..." class="w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 bg-white dark:bg-slate-900 dark:text-slate-200 dark:placeholder-slate-500">
             </div>
@@ -27,8 +27,16 @@
                 <select name="status" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 bg-white dark:bg-slate-900 dark:text-slate-200">
                     <option value="">Semua Status Verifikasi</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending (Menunggu Persetujuan)</option>
-                    <option value="disetujui" {{ request('status') === 'disetujui' ? 'selected' : '' }}>Disetujui (Aktif)</option>
+                    <option value="disetujui" {{ request('status') === 'disetujui' ? 'selected' : '' }}>Disetujui</option>
                     <option value="ditolak" {{ request('status') === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+                </select>
+            </div>
+
+            <div>
+                <select name="account_status" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 bg-white dark:bg-slate-900 dark:text-slate-200">
+                    <option value="">Semua Status Akun</option>
+                    <option value="active" {{ request('account_status') === 'active' ? 'selected' : '' }}>Akun Aktif</option>
+                    <option value="inactive" {{ request('account_status') === 'inactive' ? 'selected' : '' }}>Akun Nonaktif</option>
                 </select>
             </div>
 
@@ -36,7 +44,7 @@
                 <button type="submit" class="flex-1 px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 dark:bg-slate-600 hover:bg-slate-900 dark:hover:bg-slate-500 transition-colors">
                     Filter Data
                 </button>
-                @if (request()->hasAny(['search', 'status']))
+                @if (request()->hasAny(['search', 'status', 'account_status']))
                     <a href="{{ route('admin.mahasiswa.index') }}" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
                         Reset
                     </a>
@@ -71,13 +79,23 @@
                                 <p class="text-slate-400 text-[11px]">{{ $mhs->program_studi }}</p>
                             </td>
                             <td class="p-3">
-                                <span class="font-semibold text-blue-700 dark:text-blue-400">{{ $mhs->bidang->nama_bidang ?? 'Belum Ditentukan' }}</span>
+                                <span class="font-semibold text-blue-700 dark:text-blue-400 block">{{ $mhs->bidang->nama_bidang ?? 'Belum Ditentukan' }}</span>
+                                @if ($mhs->mentor)
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400">Mentor: {{ $mhs->mentor->nama }}</span>
+                                @endif
                             </td>
                             <td class="p-3 text-slate-600 dark:text-slate-400">
-                                {{ \Carbon\Carbon::parse($mhs->tanggal_mulai)->format('d/m/y') }} - {{ \Carbon\Carbon::parse($mhs->tanggal_selesai)->format('d/m/y') }}
+                                @if ($mhs->tanggal_mulai && $mhs->tanggal_selesai)
+                                    {{ $mhs->tanggal_mulai->format('d/m/y') }} - {{ $mhs->tanggal_selesai->format('d/m/y') }}
+                                @else
+                                    <span class="text-slate-400 italic">Belum ditentukan</span>
+                                @endif
                             </td>
-                            <td class="p-3 text-center">
+                            <td class="p-3 text-center space-y-1">
                                 <x-badge :status="$mhs->status_verifikasi" />
+                                @if ($mhs->user?->isInactive())
+                                    <span class="block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300">Akun Nonaktif</span>
+                                @endif
                             </td>
                             <td class="p-3 text-right whitespace-nowrap">
                                 <a href="{{ route('admin.mahasiswa.show', $mhs) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-bold hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors">

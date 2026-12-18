@@ -4,23 +4,24 @@ namespace App\Http\Controllers\Mentor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kehadiran;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PresensiController extends Controller
 {
     /**
      * List attendance for mentor's bidang — location monitoring view.
-     * No approve/reject — replaced by monitoring and export.
      */
     public function index(Request $request): View
     {
         $mentor = auth()->user()->mentor;
 
         $mahasiswas = $mentor->bidang
-            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->get()
+            ? $mentor->bidang->activeMahasiswas()->get()
             : collect();
 
         $mahasiswaIds = $mahasiswas->pluck('id');
@@ -46,7 +47,121 @@ class PresensiController extends Controller
 
         $kehadirans = $query->paginate(20)->withQueryString();
 
-        return view('mentor.presensi.index', compact('kehadirans', 'mahasiswas', 'mentor', 'universitas'));
+        $pendingCheckoutCount = Kehadiran::whereIn('mahasiswa_id', $mahasiswaIds)
+            ->where('status_checkout', 'terlambat_pending')
+            ->count();
+
+        return view('mentor.presensi.index', compact('kehadirans', 'mahasiswas', 'mentor', 'universitas', 'pendingCheckoutCount'));
+    }
+
+    /**
+     * Antrean persetujuan check-out terlambat untuk bidang mentor.
+     */
+    public function approvalQueue(Request $request): View
+    {
+        $mentor = auth()->user()->mentor;
+
+        $mahasiswas = $mentor->bidang
+            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->get()
+            : collect();
+
+        $mahasiswaIds = $mahasiswas->pluck('id');
+
+        $pendingCheckouts = Kehadiran::with('mahasiswa')
+            ->whereIn('mahasiswa_id', $mahasiswaIds)
+            ->where('status_checkout', 'terlambat_pending')
+            ->latest('tanggal')
+            ->latest('waktu_keluar')
+            ->paginate(15);
+
+        $pendingCheckoutCount = $pendingCheckouts->total();
+
+        return view('mentor.presensi.persetujuan', compact('mentor', 'pendingCheckouts', 'pendingCheckoutCount', 'mahasiswas'));
+    }
+
+    /**
+     * Menyetujui pengajuan check-out terlambat mahasiswa.
+     */
+    public function approveCheckout(Request $request, Kehadiran $kehadiran): RedirectResponse
+    {
+        $mentor = auth()->user()->mentor;
+
+        $allowedIds = $mentor->bidang
+            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->pluck('id')
+            : collect();
+
+        abort_if(! $allowedIds->contains($kehadiran->mahasiswa_id), 403, 'Anda tidak berwenang memproses presensi mahasiswa ini.');
+
+        $request->validate([
+            'catatan_mentor_checkout' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($kehadiran, $mentor, $request) {
+                $locked = Kehadiran::where('id', $kehadiran->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($locked->status_checkout !== 'terlambat_pending') {
+                    throw new \DomainException("Pengajuan check-out ini sudah diproses sebelumnya (Status: {$locked->status_checkout}).");
+                }
+
+                $locked->update([
+                    'status_checkout' => 'terlambat_disetujui',
+                    'checkout_decided_by' => $mentor->id,
+                    'checkout_decided_at' => now(),
+                    'catatan_mentor_checkout' => $request->input('catatan_mentor_checkout'),
+                ]);
+            });
+        } catch (\DomainException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Pengajuan check-out terlambat berhasil disetujui.');
+    }
+
+    /**
+     * Menolak pengajuan check-out terlambat mahasiswa (bersifat final).
+     */
+    public function rejectCheckout(Request $request, Kehadiran $kehadiran): RedirectResponse
+    {
+        $mentor = auth()->user()->mentor;
+
+        $allowedIds = $mentor->bidang
+            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->pluck('id')
+            : collect();
+
+        abort_if(! $allowedIds->contains($kehadiran->mahasiswa_id), 403, 'Anda tidak berwenang memproses presensi mahasiswa ini.');
+
+        $request->validate([
+            'catatan_mentor_checkout' => ['required', 'string', 'min:3', 'max:500'],
+        ], [
+            'catatan_mentor_checkout.required' => 'Catatan alasan penolakan wajib diisi.',
+            'catatan_mentor_checkout.min' => 'Catatan penolakan minimal 3 karakter.',
+        ]);
+
+        try {
+            DB::transaction(function () use ($kehadiran, $mentor, $request) {
+                $locked = Kehadiran::where('id', $kehadiran->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($locked->status_checkout !== 'terlambat_pending') {
+                    throw new \DomainException("Pengajuan check-out ini sudah diproses sebelumnya (Status: {$locked->status_checkout}).");
+                }
+
+                $locked->update([
+                    'status_checkout' => 'terlambat_ditolak',
+                    'checkout_decided_by' => $mentor->id,
+                    'checkout_decided_at' => now(),
+                    'catatan_mentor_checkout' => $request->input('catatan_mentor_checkout'),
+                ]);
+            });
+        } catch (\DomainException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Pengajuan check-out terlambat berhasil ditolak secara final.');
     }
 
     /**

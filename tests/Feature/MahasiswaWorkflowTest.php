@@ -5,6 +5,7 @@ use App\Models\Kehadiran;
 use App\Models\Mahasiswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
@@ -69,12 +70,25 @@ test('mahasiswa can record attendance check-in and check-out', function () {
     $responseCheckin->assertRedirect(route('mahasiswa.presensi.index'));
     expect(Kehadiran::where('mahasiswa_id', $mhs->id)->whereDate('tanggal', today())->exists())->toBeTrue();
 
-    // Check-out
-    $responseCheckout = $this->actingAs($user)->post(route('mahasiswa.presensi.check-out'));
+    // Check-out during normal hours (15.00 - 17.00 WIB)
+    Carbon::setTestNow(now()->setTime(15, 30, 0));
+    $img = imagecreatetruecolor(100, 100);
+    ob_start();
+    imagepng($img);
+    $checkoutPhoto = 'data:image/png;base64,'.base64_encode(ob_get_clean());
+    imagedestroy($img);
+
+    $responseCheckout = $this->actingAs($user)->post(route('mahasiswa.presensi.check-out'), [
+        'foto_checkout' => $checkoutPhoto,
+        'koordinat_lat_checkout' => -7.3156,
+        'koordinat_lng_checkout' => 112.7291,
+    ]);
     $responseCheckout->assertRedirect(route('mahasiswa.presensi.index'));
 
     $kehadiran = Kehadiran::where('mahasiswa_id', $mhs->id)->whereDate('tanggal', today())->first();
     expect($kehadiran->waktu_keluar)->not->toBeNull();
+    expect($kehadiran->status_checkout)->toBe('normal');
+    Carbon::setTestNow();
 });
 
 test('mahasiswa can create a logbook entry', function () {

@@ -14,7 +14,9 @@ class Mahasiswa extends Model
 
     protected $fillable = [
         'user_id',
+        'added_by_user_id',
         'bidang_id',
+        'mentor_id',
         'nama',
         'asal_universitas',
         'program_studi',
@@ -25,6 +27,10 @@ class Mahasiswa extends Model
         'status_verifikasi',
         'dokumen_pendaftaran',
         'catatan_verifikasi',
+        'deactivated_at',
+        'deactivation_reason',
+        'deactivation_type',
+        'deactivated_by',
     ];
 
     protected function casts(): array
@@ -32,6 +38,7 @@ class Mahasiswa extends Model
         return [
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -41,10 +48,40 @@ class Mahasiswa extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'added_by_user_id');
+    }
+
     /** @return BelongsTo<Bidang, $this> */
     public function bidang(): BelongsTo
     {
         return $this->belongsTo(Bidang::class);
+    }
+
+    /** @return BelongsTo<Mentor, $this> */
+    public function mentor(): BelongsTo
+    {
+        return $this->belongsTo(Mentor::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function deactivatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deactivated_by');
+    }
+
+    /** @return HasMany<MahasiswaStatusHistory, $this> */
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(MahasiswaStatusHistory::class)->latest();
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status_verifikasi', 'disetujui')
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'));
     }
 
     /** @return HasMany<Kehadiran, $this> */

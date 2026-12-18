@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Bidang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class BidangController extends Controller
@@ -15,7 +17,10 @@ class BidangController extends Controller
      */
     public function index(): View
     {
-        $bidangs = Bidang::withCount(['mentors', 'mahasiswas'])->latest()->paginate(15);
+        $bidangs = Bidang::withCount([
+            'mentors',
+            'activeMahasiswas as active_mahasiswas_count',
+        ])->latest()->paginate(15);
 
         return view('admin.bidang.index', compact('bidangs'));
     }
@@ -48,17 +53,38 @@ class BidangController extends Controller
             'deskripsi' => ['nullable', 'string'],
         ]);
 
-        $bidang->update($validated);
+        DB::transaction(function () use ($bidang, $validated) {
+            $lockedBidang = Bidang::lockForUpdate()->findOrFail($bidang->id);
+            $activeCount = $lockedBidang->activeMahasiswas()->count();
+
+            if ((int) $validated['kuota'] < $activeCount) {
+                throw ValidationException::withMessages([
+                    'kuota' => "Kuota tidak boleh lebih kecil dari jumlah mahasiswa aktif saat ini ({$activeCount} orang).",
+                ]);
+            }
+
+            $lockedBidang->update($validated);
+        });
 
         return redirect()->route('admin.bidang.index')
             ->with('success', 'Bidang berhasil diperbarui.');
     }
 
     /**
-     * Delete bidang.
+     * Delete bidang (blocked if related records exist).
      */
     public function destroy(Bidang $bidang): RedirectResponse
     {
+        $hasRelations = $bidang->mahasiswas()->exists()
+            || $bidang->mentors()->exists()
+            || $bidang->pengumuman()->exists()
+            || $bidang->kuotaRequests()->exists();
+
+        if ($hasRelations) {
+            return redirect()->route('admin.bidang.index')
+                ->withErrors(['bidang' => "Bidang {$bidang->nama_bidang} tidak dapat dihapus karena masih memiliki data terkait (mahasiswa, mentor, atau pengumuman)."]);
+        }
+
         $bidang->delete();
 
         return redirect()->route('admin.bidang.index')

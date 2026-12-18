@@ -49,4 +49,16 @@ class Mentor extends Model
     {
         return $this->hasManyThrough(Mahasiswa::class, Bidang::class, 'id', 'bidang_id', 'bidang_id', 'id');
     }
+
+    /** @return HasMany<Mahasiswa, $this> */
+    public function mahasiswasBimbinganPersonal(): HasMany
+    {
+        return $this->hasMany(Mahasiswa::class, 'mentor_id');
+    }
+
+    /** @return HasMany<KuotaRequest, $this> */
+    public function kuotaRequests(): HasMany
+    {
+        return $this->hasMany(KuotaRequest::class);
+    }
 }

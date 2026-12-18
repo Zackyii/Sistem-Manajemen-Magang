@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.post')->middleware('throttle:10,1');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -25,6 +27,10 @@ Route::middleware('auth')->group(function () {
     // Logbook attachments
     Route::get('/files/logbook/{tanggalan}', [FileController::class, 'logbook'])
         ->name('files.logbook');
+
+    // Pendaftaran (Kominfo approval letter)
+    Route::get('/files/pendaftaran/{mahasiswa}', [FileController::class, 'pendaftaran'])
+        ->name('files.pendaftaran');
 });
 
 // ─── Admin Routes ──────────────────────────────────────────────────────────────
@@ -37,6 +43,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::put('/bidang/{bidang}', [Admin\BidangController::class, 'update'])->name('bidang.update');
     Route::delete('/bidang/{bidang}', [Admin\BidangController::class, 'destroy'])->name('bidang.destroy');
 
+    // Kuota requests management
+    Route::get('/kuota-requests', [Admin\KuotaRequestController::class, 'index'])->name('kuota-requests.index');
+    Route::post('/kuota-requests/{kuotaRequest}/approve', [Admin\KuotaRequestController::class, 'approve'])->name('kuota-requests.approve');
+    Route::post('/kuota-requests/{kuotaRequest}/reject', [Admin\KuotaRequestController::class, 'reject'])->name('kuota-requests.reject');
+
     // Mahasiswa management
     Route::get('/mahasiswa', [Admin\MahasiswaController::class, 'index'])->name('mahasiswa.index');
     Route::get('/mahasiswa/create', [Admin\MahasiswaController::class, 'create'])->name('mahasiswa.create');
@@ -44,6 +55,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/mahasiswa/{mahasiswa}', [Admin\MahasiswaController::class, 'show'])->name('mahasiswa.show');
     Route::post('/mahasiswa/{mahasiswa}/approve', [Admin\MahasiswaController::class, 'approve'])->name('mahasiswa.approve');
     Route::post('/mahasiswa/{mahasiswa}/reject', [Admin\MahasiswaController::class, 'reject'])->name('mahasiswa.reject');
+    Route::put('/mahasiswa/{mahasiswa}/placement', [Admin\MahasiswaController::class, 'updatePlacement'])->name('mahasiswa.placement');
+    Route::post('/mahasiswa/{mahasiswa}/deactivate', [Admin\MahasiswaController::class, 'deactivate'])->name('mahasiswa.deactivate');
+    Route::post('/mahasiswa/{mahasiswa}/reactivate', [Admin\MahasiswaController::class, 'reactivate'])->name('mahasiswa.reactivate');
 
     // Mentor management
     Route::get('/mentor', [Admin\MentorController::class, 'index'])->name('mentor.index');
@@ -65,9 +79,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 Route::prefix('mentor')->name('mentor.')->middleware(['auth', 'role:mentor'])->group(function () {
     Route::get('/dashboard', [Mentor\DashboardController::class, 'index'])->name('dashboard');
 
-    // Presensi monitoring (replaces approve/reject)
+    // Presensi monitoring & late checkout approval
     Route::get('/presensi', [Mentor\PresensiController::class, 'index'])->name('presensi.index');
     Route::get('/presensi/export', [Mentor\PresensiController::class, 'export'])->name('presensi.export');
+    Route::get('/presensi/persetujuan', [Mentor\PresensiController::class, 'approvalQueue'])->name('presensi.persetujuan');
+    Route::post('/presensi/{kehadiran}/setujui', [Mentor\PresensiController::class, 'approveCheckout'])->name('presensi.setujui');
+    Route::post('/presensi/{kehadiran}/tolak', [Mentor\PresensiController::class, 'rejectCheckout'])->name('presensi.tolak');
 
     // Logbook review
     Route::get('/logbook', [Mentor\LogbookController::class, 'index'])->name('logbook.index');
@@ -89,8 +106,15 @@ Route::prefix('mentor')->name('mentor.')->middleware(['auth', 'role:mentor'])->g
     // Route::post('/pesan', [Mentor\PesanController::class, 'store'])->name('pesan.store');
     // Route::patch('/pesan/{pesan}/mark-read', [Mentor\PesanController::class, 'markRead'])->name('pesan.mark-read');
 
-    // Quota update (bidang kuota)
-    Route::patch('/bidang/kuota', [Mentor\DashboardController::class, 'updateKuota'])->name('bidang.update-kuota');
+    // Permintaan penambahan kuota
+    Route::get('/kuota-requests', [Mentor\KuotaRequestController::class, 'index'])->name('kuota-requests.index');
+    Route::post('/kuota-requests', [Mentor\KuotaRequestController::class, 'store'])->name('kuota-requests.store');
+
+    // Mahasiswa management (added by mentor)
+    Route::get('/mahasiswa', [Mentor\MahasiswaController::class, 'index'])->name('mahasiswa.index');
+    Route::get('/mahasiswa/tambah', [Mentor\MahasiswaController::class, 'create'])->name('mahasiswa.create');
+    Route::post('/mahasiswa', [Mentor\MahasiswaController::class, 'store'])->name('mahasiswa.store');
+    Route::get('/mahasiswa/{mahasiswa}', [Mentor\MahasiswaController::class, 'show'])->name('mahasiswa.show');
 });
 
 // ─── Mahasiswa Routes ──────────────────────────────────────────────────────────

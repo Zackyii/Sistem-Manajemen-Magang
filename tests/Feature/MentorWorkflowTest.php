@@ -112,10 +112,11 @@ test('mentor can monitor attendance, review logbook, assign tasks, and evaluate 
     $resShowLogbook->assertSee('Detail Logbook');
     $resShowLogbook->assertSee('Testing API Backend');
 
-    // 6. Mentor Update Bidang Kuota
-    $resQuota = $this->actingAs($mentorUser)->patch(route('mentor.bidang.update-kuota'), [
-        'kuota' => 12,
+    // 6. Mentor Submit Quota Increase Request (cannot update kuota directly)
+    $resQuota = $this->actingAs($mentorUser)->post(route('mentor.kuota-requests.store'), [
+        'requested_addition' => 2,
+        'reason' => 'Tambahan peserta untuk proyek semester ini.',
     ]);
-    $resQuota->assertRedirect();
-    expect($bidang->fresh()->kuota)->toBe(12);
+    $resQuota->assertRedirect(route('mentor.kuota-requests.index'));
+    expect($bidang->fresh()->kuota)->toBe(10);
 });

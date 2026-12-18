@@ -37,6 +37,19 @@
                 Bidang &amp; Kuota
             </a>
 
+            <a href="{{ route('admin.kuota-requests.index') }}"
+               class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors
+                      {{ request()->routeIs('admin.kuota-requests.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Permintaan Kuota
+                </div>
+                @php $pendingKuotaCount = \App\Models\KuotaRequest::where('status', 'pending')->count(); @endphp
+                @if ($pendingKuotaCount > 0)
+                    <span class="px-2 py-0.5 text-xs font-bold bg-amber-500 text-slate-900 rounded-full">{{ $pendingKuotaCount }}</span>
+                @endif
+            </a>
+
             <a href="{{ route('admin.mahasiswa.index') }}"
                class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors
                       {{ request()->routeIs('admin.mahasiswa.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">

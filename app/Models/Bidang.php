@@ -36,9 +36,23 @@ class Bidang extends Model
         return $this->hasMany(Pengumuman::class);
     }
 
+    /** @return HasMany<KuotaRequest, $this> */
+    public function kuotaRequests(): HasMany
+    {
+        return $this->hasMany(KuotaRequest::class);
+    }
+
+    /** @return HasMany<Mahasiswa, $this> */
+    public function activeMahasiswas(): HasMany
+    {
+        return $this->mahasiswas()
+            ->where('status_verifikasi', 'disetujui')
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'));
+    }
+
     public function getTerisiAttribute(): int
     {
-        return $this->mahasiswas()->where('status_verifikasi', 'disetujui')->count();
+        return $this->activeMahasiswas()->count();
     }
 
     public function getSisaKuotaAttribute(): int

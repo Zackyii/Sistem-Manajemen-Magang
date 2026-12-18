@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Mentor;
 use App\Http\Controllers\Controller;
 use App\Models\Kehadiran;
 use App\Models\Tanggalan;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -20,7 +18,7 @@ class DashboardController extends Controller
         $mentor = auth()->user()->mentor;
 
         $mahasiswas = $mentor->bidang
-            ? $mentor->bidang->mahasiswas()->where('status_verifikasi', 'disetujui')->get()
+            ? $mentor->bidang->activeMahasiswas()->with('mentor')->get()
             : collect();
 
         $mahasiswaIds = $mahasiswas->pluck('id');
@@ -48,25 +46,5 @@ class DashboardController extends Controller
             ->get();
 
         return view('mentor.dashboard', compact('mentor', 'mahasiswas', 'stats', 'kehadiranHariIni'));
-    }
-
-    /**
-     * Update the quota for the mentor's bidang.
-     */
-    public function updateKuota(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'kuota' => ['required', 'integer', 'min:1', 'max:100'],
-        ]);
-
-        $mentor = auth()->user()->mentor;
-
-        if (! $mentor->bidang) {
-            return back()->withErrors(['kuota' => 'Anda belum terdaftar di bidang manapun.']);
-        }
-
-        $mentor->bidang->update(['kuota' => $request->kuota]);
-
-        return back()->with('success', 'Kuota bidang berhasil diperbarui menjadi '.$request->kuota.' peserta.');
     }
 }

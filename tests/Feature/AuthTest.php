@@ -77,3 +77,16 @@ test('mahasiswa who has not agreed to rules is redirected to panduan onboarding'
     $response = $this->actingAs($user)->get(route('mahasiswa.dashboard'));
     $response->assertRedirect(route('mahasiswa.panduan.index'));
 });
+
+test('authenticated user accessing root login is redirected to dashboard without infinite loop', function () {
+    $admin = User::create([
+        'username' => 'auth_admin_redirect',
+        'password' => 'password123',
+        'role' => 'admin',
+        'status' => 'active',
+        'has_agreed_to_rules' => true,
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('login'));
+    $response->assertRedirect(route('admin.dashboard'));
+});

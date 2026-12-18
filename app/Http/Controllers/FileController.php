@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kehadiran;
+use App\Models\Mahasiswa;
 use App\Models\Tanggalan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -38,6 +39,16 @@ class FileController extends Controller
         $this->authorizeTanggalanAccess($tanggalan);
 
         return $this->streamFile($tanggalan->file_lampiran, "logbook-{$tanggalan->id}");
+    }
+
+    /**
+     * Serve a mahasiswa pendaftaran (Kominfo approval letter) file.
+     */
+    public function pendaftaran(Mahasiswa $mahasiswa): StreamedResponse|Response
+    {
+        $this->authorizePendaftaranAccess($mahasiswa);
+
+        return $this->streamFile($mahasiswa->dokumen_pendaftaran, "pendaftaran-{$mahasiswa->id}");
     }
 
     /**
@@ -88,6 +99,7 @@ class FileController extends Controller
     private function authorizeKehadiranAccess(Kehadiran $kehadiran): void
     {
         $user = auth()->user();
+        abort_if(! $user->isActive(), 403, 'Akun Anda tidak aktif.');
 
         if ($user->role === 'mahasiswa') {
             $mahasiswaId = $user->mahasiswa?->id;
@@ -111,6 +123,7 @@ class FileController extends Controller
     private function authorizeTanggalanAccess(Tanggalan $tanggalan): void
     {
         $user = auth()->user();
+        abort_if(! $user->isActive(), 403, 'Akun Anda tidak aktif.');
 
         if ($user->role === 'mahasiswa') {
             $mahasiswaId = $user->mahasiswa?->id;
@@ -121,6 +134,27 @@ class FileController extends Controller
                 ? $mentor->bidang->mahasiswas()->pluck('id')
                 : collect();
             abort_if(! $allowedIds->contains($tanggalan->mahasiswa_id), 403, 'Anda tidak berwenang mengakses file ini.');
+        }
+        // Admin: allow all
+    }
+
+    /**
+     * Authorize access to a mahasiswa pendaftaran document.
+     * - Mahasiswa (active): only their own document.
+     * - Mentor (active): only mahasiswa currently in their bidang.
+     * - Admin (active): all documents.
+     */
+    private function authorizePendaftaranAccess(Mahasiswa $mahasiswa): void
+    {
+        $user = auth()->user();
+        abort_if(! $user->isActive(), 403, 'Akun Anda tidak aktif.');
+
+        if ($user->role === 'mahasiswa') {
+            abort_if($user->mahasiswa?->id !== $mahasiswa->id, 403, 'Anda tidak berwenang mengakses file ini.');
+        } elseif ($user->role === 'mentor') {
+            $mentor = $user->mentor;
+            $sameBidang = $mentor?->bidang_id !== null && $mahasiswa->bidang_id === $mentor->bidang_id;
+            abort_if(! $sameBidang, 403, 'Anda tidak berwenang mengakses file ini.');
         }
         // Admin: allow all
     }

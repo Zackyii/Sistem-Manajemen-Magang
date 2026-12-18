@@ -42,8 +42,8 @@
                                 {{ $bidang->kuota }} Orang
                             </td>
                             <td class="p-3 text-center">
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ $bidang->mahasiswas_count >= $bidang->kuota ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' }}">
-                                    {{ $bidang->mahasiswas_count }} / {{ $bidang->kuota }}
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ $bidang->active_mahasiswas_count >= $bidang->kuota ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' }}">
+                                    {{ $bidang->active_mahasiswas_count }} / {{ $bidang->kuota }}
                                 </span>
                             </td>
                             <td class="p-3 text-center font-medium text-slate-700 dark:text-slate-300">
